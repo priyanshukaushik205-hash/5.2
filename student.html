@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management System</title>
+  <style>
+    /* CSS Styles */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+      text-align: center;
+      color: #007bff;
+    }
+
+    header p {
+      text-align: center;
+      font-size: 1.1em;
+      margin-bottom: 30px;
+    }
+
+    .stats, .instructions, .form-section, .table-section {
+      margin-bottom: 30px;
+    }
+
+    .stats span {
+      font-weight: bold;
+    }
+
+    .instructions ul {
+      list-style: disc;
+      padding-left: 20px;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    form input {
+      padding: 10px;
+      flex: 1 1 150px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    form button {
+      padding: 10px 20px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    form button#clearBtn {
+      background: #6c757d;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    table th, table td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    table th {
+      background: #007bff;
+      color: white;
+    }
+
+    button.action-btn {
+      margin: 0 5px;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button.edit-btn {
+      background: #28a745;
+      color: white;
+    }
+
+    button.delete-btn {
+      background: #dc3545;
+      color: white;
+    }
+
+    footer {
+      text-align: center;
+      color: #555;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header Section -->
+    <header>
+      <h1> Student Management System</h1>
+
+    </header>
+
+    <!-- Form Section -->
+    <section class="form-section">
+      <h2>Add / Update Student</h2>
+      <form id="studentForm">
+        <input type="hidden" id="studentId">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="number" id="age" placeholder="Age" required>
+        <input type="text" id="grade" placeholder="Grade" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <button type="submit">Add Student</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </form>
+    </section>
+
+    <!-- Table Section -->
+    <section class="table-section">
+      <h2>Student Records</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Grade</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+      </table>
+    </section>
+
+   
+  </div>
+
+  <script>
+    // JavaScript: Model + Controller
+
+    // Model
+    const StudentModel = {
+      getStudents: () => JSON.parse(localStorage.getItem('students') || '[]'),
+      saveStudents: (students) => localStorage.setItem('students', JSON.stringify(students)),
+      addStudent: (student) => {
+        const students = StudentModel.getStudents();
+        students.push(student);
+        StudentModel.saveStudents(students);
+      },
+      updateStudent: (id, updatedStudent) => {
+        const students = StudentModel.getStudents();
+        const index = students.findIndex(s => s.id === id);
+        if (index !== -1) {
+          students[index] = updatedStudent;
+          StudentModel.saveStudents(students);
+        }
+      },
+      deleteStudent: (id) => {
+        let students = StudentModel.getStudents();
+        students = students.filter(s => s.id !== id);
+        StudentModel.saveStudents(students);
+      },
+      seedInitialData: () => {
+        const existing = StudentModel.getStudents();
+        if (existing.length === 0) {
+          const sampleStudents = [
+            { id: Date.now().toString(), name: 'Aman Sharma', age: 20, grade: 'A', email: 'aman@example.com' },
+            { id: (Date.now() + 1).toString(), name: 'Priya Verma', age: 22, grade: 'B', email: 'priya@example.com' },
+            { id: (Date.now() + 2).toString(), name: 'Rohit Mehta', age: 19, grade: 'A+', email: 'rohit@example.com' }
+          ];
+          StudentModel.saveStudents(sampleStudents);
+        }
+      }
+    };
+
+    // Controller
+    const StudentController = {
+      init: () => {
+        StudentModel.seedInitialData();
+        StudentController.renderTable();
+        document.getElementById('studentForm').addEventListener('submit', StudentController.handleForm);
+        document.getElementById('clearBtn').addEventListener('click', StudentController.clearForm);
+      },
+
+      handleForm: (e) => {
+        e.preventDefault();
+        const idField = document.getElementById('studentId');
+        const name = document.getElementById('name').value;
+        const age = parseInt(document.getElementById('age').value);
+        const grade = document.getElementById('grade').value;
+        const email = document.getElementById('email').value;
+
+        if (idField.value) {
+          const updatedStudent = { id: idField.value, name, age, grade, email };
+          StudentModel.updateStudent(idField.value, updatedStudent);
+        } else {
+          const student = { id: Date.now().toString(), name, age, grade, email };
+          StudentModel.addStudent(student);
+        }
+
+        StudentController.clearForm();
+        StudentController.renderTable();
+      },
+
+      renderTable: () => {
+        const students = StudentModel.getStudents();
+        const tbody = document.getElementById('studentTable');
+        tbody.innerHTML = '';
+
+        students.forEach(student => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${student.name}</td>
+            <td>${student.age}</td>
+            <td>${student.grade}</td>
+            <td>${student.email}</td>
+            <td>
+              <button class="action-btn edit-btn" onclick="StudentController.editStudent('${student.id}')">Edit</button>
+              <button class="action-btn delete-btn" onclick="StudentController.deleteStudent('${student.id}')">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Update statistics
+        document.getElementById('totalStudents').textContent = students.length;
+        const avgAge = students.length ? (students.reduce((sum, s) => sum + s.age, 0) / students.length).toFixed(1) : 0;
+        document.getElementById('averageAge').textContent = avgAge;
+      },
+
+      editStudent: (id) => {
+        const student = StudentModel.getStudents().find(s => s.id === id);
+        if (student) {
+          document.getElementById('studentId').value = student.id;
+          document.getElementById('name').value = student.name;
+          document.getElementById('age').value = student.age;
+          document.getElementById('grade').value = student.grade;
+          document.getElementById('email').value = student.email;
+        }
+      },
+
+      deleteStudent: (id) => {
+        if (confirm('Are you sure you want to delete this student?')) {
+          StudentModel.deleteStudent(id);
+          StudentController.renderTable();
+        }
+      },
+
+      clearForm: () => {
+        document.getElementById('studentForm').reset();
+        document.getElementById('studentId').value = '';
+      }
+    };
+
+    // Initialize
+    StudentController.init();
+  </script>
+</body>
+</html>
